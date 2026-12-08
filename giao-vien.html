@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sổ điểm – Đề ôn tập Sinh học 10 số 01</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="admin-body">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Sổ điểm – Đề ôn tập Sinh học 10 số 01</h1>
+        <p>Xem, xuất Excel và xóa bài nộp của học sinh</p>
+      </div>
+      <div class="top-actions">
+        <a class="btn btn-ghost btn-sm" href="./index.html">Về trang làm bài</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-container">
+    <section class="filter-bar admin-setup" id="setup-box">
+      <div class="admin-setup-fields">
+        <div class="field">
+          <label for="inp-endpoint">Đường dẫn Web App của Apps Script</label>
+          <input type="url" id="inp-endpoint" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="inp-pass">Mật khẩu giáo viên</label>
+          <input type="password" id="inp-pass" placeholder="Mật khẩu đã đặt trong Code.gs" autocomplete="off" />
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary" id="btn-load">Xem sổ điểm</button>
+        <button type="button" class="btn btn-outline" id="btn-save-setup">Lưu đường dẫn</button>
+      </div>
+      <p class="entry-note" id="setup-msg"></p>
+    </section>
+
+    <section id="panel" class="hidden">
+      <div class="result-banner">
+        <div class="result-top">
+          <div>
+            <div class="result-who" id="panel-title">Sổ điểm</div>
+            <p class="sync-line" id="status-line"></p>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="btn btn-outline" id="btn-refresh">Tải lại</button>
+            <button type="button" class="btn btn-primary" id="btn-export">Xuất CSV (mở bằng Excel)</button>
+            <button type="button" class="btn btn-danger" id="btn-delete-sel" disabled>Xóa dòng đã chọn</button>
+            <button type="button" class="btn btn-danger" id="btn-delete-all">Xóa toàn bộ sổ điểm</button>
+          </div>
+        </div>
+        <div class="result-grid">
+          <div class="stat-card"><div class="stat-label">Số lượt nộp</div><div class="stat-val" id="st-total">0</div></div>
+          <div class="stat-card"><div class="stat-label">Số học sinh</div><div class="stat-val" id="st-students">0</div></div>
+          <div class="stat-card"><div class="stat-label">Điểm trung bình (cao nhất mỗi em)</div><div class="stat-val" id="st-avg">–</div></div>
+          <div class="stat-card"><div class="stat-label">Điểm cao nhất</div><div class="stat-val" id="st-max">–</div></div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-tabs">
+          <label class="admin-filter">Lớp
+            <select id="sel-class"><option value="">Tất cả</option></select>
+          </label>
+          <label class="admin-filter">Tìm STT
+            <input type="search" id="inp-search" placeholder="Ví dụ 03" inputmode="numeric" />
+          </label>
+        </div>
+        <span class="save-badge" id="count-badge">0 dòng</span>
+      </div>
+
+      <div class="q-table-wrap admin-table-wrap">
+        <table class="q-table admin-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="chk-all" aria-label="Chọn tất cả" /></th>
+              <th>Thời gian</th>
+              <th>Lớp</th>
+              <th>STT</th>
+              <th>Lần</th>
+              <th>Điểm</th>
+              <th>P.I</th>
+              <th>P.II</th>
+              <th>P.III</th>
+              <th>Đúng / một phần / sai / trống</th>
+              <th>Chế độ</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="entry-note">Mẹo: mở bảng tính Google đi kèm để tải trực tiếp tệp .xlsx bằng Tệp → Tải xuống → Microsoft Excel.</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="del-modal">
+    <div class="modal-card">
+      <h3>Xác nhận xóa</h3>
+      <p id="del-msg" style="margin:0;color:#334155;font-size:14.5px;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="btn-cancel-del">Hủy</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-del">Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="./giao-vien.js"></script>
+</body>
+</html>

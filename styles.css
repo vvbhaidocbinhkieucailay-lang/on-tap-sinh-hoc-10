@@ -615,3 +615,36 @@ body:not(.in-exam) .toast { bottom: 24px; }
   .btn { min-height: 42px; }
   .bottom-dock-inner .btn { flex: 1; }
 }
+
+/* ===== Gửi điểm & lịch sử ===== */
+.sync-line { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.sync-line.sync-ok { color: var(--ok-text); }
+.sync-line.sync-ok::before { content: "✓ "; }
+.sync-line.sync-fail { color: var(--err-text); }
+.sync-line.sync-fail::before { content: "! "; }
+.history-box { margin-top: 12px; padding: 10px 12px; border: 1px dashed #cbd5e1; border-radius: 10px; background: var(--surface-soft); }
+.history-title { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.history-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text); }
+.history-list li { margin: 2px 0; }
+
+/* ===== Trang giáo viên ===== */
+.admin-container { padding-top: 16px; }
+.admin-setup { display: block; }
+.admin-setup-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.admin-setup .field { margin-bottom: 8px; }
+.admin-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.admin-filter select, .admin-filter input {
+  padding: 7px 10px; font-size: 14px; font-family: inherit;
+  border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--text);
+}
+.admin-filter input { width: 110px; }
+.admin-table-wrap { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.admin-table { min-width: 900px; font-size: 13px; }
+.admin-table thead th { position: sticky; top: 0; }
+.admin-table tr.row-sel td { background: #eff6ff; }
+.admin-table td { vertical-align: middle; }
+.admin-body .toast { bottom: 24px; }
+@media (max-width: 700px) {
+  .admin-setup-fields { grid-template-columns: 1fr; }
+  .result-actions .btn { flex: 1 1 auto; }
+}

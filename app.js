@@ -2,8 +2,20 @@
   const EXAM = window.EXAM_DATA;
   const BASE_KEY = EXAM.storageKey || "sh10_de01";
   const LAST_KEY = BASE_KEY + "::last";
+  const CLOUD = window.EXAM_CLOUD || {};
   let currentKey = null;
   let student = null; // { cls, stt }
+
+  function cloudOn() { return Boolean(CLOUD.endpoint && /^https?:\/\//.test(CLOUD.endpoint)); }
+
+  function cloudPost(payload) {
+    if (!cloudOn()) return Promise.resolve(null);
+    return fetch(CLOUD.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(r => r.json()).catch(() => null);
+  }
 
   function makeKey(cls, stt) { return `${BASE_KEY}::${cls}::${stt}`; }
   function pad2(n) { return String(n).padStart(2, "0"); }
@@ -34,12 +46,14 @@
     submitted: false,
     filter: "all",      // "all" | "I" | "II" | "III" | "unanswered" | "wrong"
     practiceNums: null, // null = full 40 questions; Array<number> = retry wrong subset
-    lastSaved: null
+    lastSaved: null,
+    attempts: [],
+    sync: null          // null | "pending" | "ok" | "fail"
   };
 
   function safeLoad() {
     state.answers = {}; state.submitted = false; state.practiceNums = null;
-    state.lastSaved = null; state.filter = "all";
+    state.lastSaved = null; state.filter = "all"; state.sync = null;
     try {
       const raw = currentKey && window.localStorage.getItem(currentKey);
       if (!raw) return false;
@@ -49,6 +63,7 @@
         state.submitted = Boolean(parsed.submitted);
         state.practiceNums = Array.isArray(parsed.practiceNums) ? parsed.practiceNums : null;
         state.lastSaved = parsed.lastSaved || null;
+        state.attempts = Array.isArray(parsed.attempts) ? parsed.attempts : [];
         return true;
       }
     } catch (e) {}
@@ -63,7 +78,8 @@
         answers: state.answers,
         submitted: state.submitted,
         practiceNums: state.practiceNums,
-        lastSaved: state.lastSaved
+        lastSaved: state.lastSaved,
+        attempts: state.attempts || []
       }));
     } catch (e) {}
     updateSaveBadge();
@@ -253,6 +269,14 @@
         <div class="stat-card"><div class="stat-label">Phần II · Đúng – Sai</div><div class="stat-val">${report.p2Fixed} / 2,50 đ</div></div>
         <div class="stat-card"><div class="stat-label">Phần III · Trả lời ngắn</div><div class="stat-val">${report.p3Display} / 2,50 đ</div></div>
       </div>
+      <p class="sync-line" id="sync-line"></p>
+      ${(state.attempts && state.attempts.length > 1) ? `
+        <div class="history-box">
+          <div class="history-title">Lịch sử nộp bài trên thiết bị này</div>
+          <ul class="history-list">
+            ${state.attempts.map((a, i) => `<li>Lần ${i + 1} · ${new Date(a.at).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })} · <strong>${a.score}/${a.max}</strong> điểm · ${escapeHtml(a.mode)}</li>`).join("")}
+          </ul>
+        </div>` : ""}
       <div class="result-actions">
         ${wrongOrPartial.length > 0
           ? `<button type="button" class="btn btn-warn" id="btn-retry-wrong">Luyện lại ${wrongOrPartial.length} câu làm sai</button>`
@@ -263,6 +287,8 @@
     `;
     const btnRW = document.getElementById("btn-retry-wrong");
     if (btnRW) btnRW.addEventListener("click", () => startRetryWrong(wrongOrPartial));
+    const btnSync = document.getElementById("sync-line");
+    if (btnSync) updateSyncLine();
     const btnRA = document.getElementById("btn-retry-all-res");
     if (btnRA) btnRA.addEventListener("click", openResetModal);
   }
@@ -480,12 +506,66 @@
   function confirmSubmit() {
     state.submitted = true;
     state.filter = "all";
+    const active = getActiveQuestions();
+    const report = gradeExam(active, state.answers);
+    const now = new Date();
+    const attempt = {
+      at: now.toISOString(),
+      score: report.totalDisplay,
+      max: (active.length * 0.25).toFixed(2).replace(".", ","),
+      full: active.length,
+      p1: report.p1Display,
+      p2: report.p2Fixed,
+      p3: report.p3Display,
+      correct: report.fullCorrect,
+      partial: report.partialCount,
+      wrong: report.wrongCount,
+      blank: report.blankCount,
+      mode: state.practiceNums ? `Luyện lại ${active.length} câu` : "Toàn đề"
+    };
+    state.attempts = Array.isArray(state.attempts) ? state.attempts : [];
+    state.attempts.push(attempt);
+    state.sync = cloudOn() ? "pending" : null;
     syncFilterTabs();
     safeSave();
     closeModal("submit-modal");
     renderQuestions();
     window.scrollTo({ top: 0, behavior: "smooth" });
     showToast("Đã nộp bài và chấm điểm!");
+
+    if (cloudOn()) {
+      cloudPost({
+        action: "save",
+        cls: student.cls,
+        stt: student.stt,
+        attempt: state.attempts.length,
+        score: report.totalExact.toFixed(2).replace(".", ","),
+        p1: report.p1Display,
+        p2: report.p2Fixed,
+        p3: report.p3Display,
+        correct: report.fullCorrect,
+        partial: report.partialCount,
+        wrong: report.wrongCount,
+        blank: report.blankCount,
+        mode: attempt.mode,
+        exam: String(EXAM.totalQuestions || 40),
+        ua: navigator.userAgent,
+        at: now.toISOString()
+      }).then(res => {
+        state.sync = res && res.ok ? "ok" : "fail";
+        updateSyncLine();
+      });
+    }
+  }
+
+  function updateSyncLine() {
+    const el = document.getElementById("sync-line");
+    if (!el) return;
+    if (!cloudOn()) { el.textContent = "Bài làm được lưu trên trình duyệt này"; return; }
+    el.textContent = state.sync === "ok" ? "Đã gửi điểm về sổ điểm của giáo viên"
+      : state.sync === "fail" ? "Chưa gửi được điểm. Em hãy chụp màn hình kết quả này gửi giáo viên."
+      : "Đang gửi điểm về sổ điểm của giáo viên...";
+    el.className = "sync-line " + (state.sync === "ok" ? "sync-ok" : state.sync === "fail" ? "sync-fail" : "");
   }
 
   function openResetModal() {
@@ -736,6 +816,8 @@
   }
 
   function init() {
+    const hint = document.querySelector("#inp-class");
+    if (hint && CLOUD.hint) hint.placeholder = CLOUD.hint;
     // Hiển thị màn hình vào đề; câu hỏi chỉ được vẽ sau khi xác nhận lớp và STT.
     bindEvents();
     bindEntry();
