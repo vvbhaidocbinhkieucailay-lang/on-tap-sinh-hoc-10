@@ -5,7 +5,8 @@
   --primary: #1b365d;
   --primary-light: #2563eb;
   --primary-soft: #eff6ff;
-  --accent: #0d9488;
+  --accent: #047857;
+  --accent-dark: #065f46;
   --text: #1e293b;
   --muted: #64748b;
   --border: #e2e8f0;
@@ -27,7 +28,7 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Be Vietnam Pro", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -110,8 +111,8 @@ html, body {
   font-family: inherit;
 }
 .btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--primary-light); color: #fff; }
-.btn-primary:hover { background: #1d4ed8; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dark); }
 .btn-success { background: #059669; color: #fff; }
 .btn-success:hover { background: #047857; }
 .btn-ghost { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.25); }
@@ -127,7 +128,7 @@ html, body {
 .container {
   max-width: 960px;
   margin: 0 auto;
-  padding: 14px 12px 90px;
+  padding: 14px 12px calc(96px + env(safe-area-inset-bottom));
 }
 .filter-bar {
   display: flex;
@@ -238,7 +239,7 @@ html, body {
   padding: 15px;
   margin-bottom: 12px;
   box-shadow: var(--shadow);
-  scroll-margin-top: 112px;
+  scroll-margin-top: 120px;
 }
 .q-card.is-unanswered { border-left: 4px solid #cbd5e1; }
 .q-card.is-answered { border-left: 4px solid var(--primary-light); }
@@ -291,6 +292,7 @@ html, body {
 }
 .q-table {
   width: 100%;
+  min-width: 480px;
   border-collapse: collapse;
   font-size: 13.5px;
 }
@@ -439,7 +441,7 @@ html, body {
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--border);
-  padding: 10px 14px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
 }
 .bottom-dock-inner {
   max-width: 960px;
@@ -532,4 +534,84 @@ html, body {
   .q-card { padding: 12px; }
   .q-stem { font-size: 14.5px; }
   .score-big { font-size: 30px; }
+}
+
+/* ===== Màn hình vào đề ===== */
+.entry-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 14px;
+}
+.entry-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 24px 20px;
+}
+.entry-card h1 { margin: 0; font-size: 22px; line-height: 1.3; color: var(--primary); font-weight: 800; }
+.entry-sub { margin: 6px 0 20px; color: var(--muted); font-size: 14px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: var(--text); }
+.field input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-family: inherit;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+}
+.field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.18); }
+.field input.has-error { border-color: var(--err-border); background: var(--err-bg); }
+.field-error { margin: 5px 0 0; min-height: 0; font-size: 13px; font-weight: 600; color: var(--err-text); }
+.field-error:not(:empty)::before { content: "✗ "; }
+.resume-note {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid #bfdbfe;
+  color: var(--primary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.btn-block { width: 100%; padding: 13px 16px; font-size: 16px; border-radius: 12px; }
+.entry-note { margin: 12px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.result-who { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+.brand p { font-weight: 600; }
+.topbar { background: var(--primary); }
+
+/* ===== Trạng thái có ký hiệu, không chỉ dựa vào màu ===== */
+.mcq-opt { min-height: 48px; align-items: center; position: relative; }
+.mcq-text { flex: 1; }
+.mcq-opt.selected .mcq-text::after { content: "  ✓ Đã chọn"; font-weight: 700; color: var(--primary-light); white-space: nowrap; font-size: 12.5px; }
+.mcq-opt.opt-correct .mcq-text::after { content: "  ✓ Đáp án đúng"; font-weight: 700; color: var(--ok-text); white-space: nowrap; font-size: 12.5px; }
+.mcq-opt.opt-wrong .mcq-text::after { content: "  ✗ Em chọn sai"; font-weight: 700; color: var(--err-text); white-space: nowrap; font-size: 12.5px; }
+.mcq-opt.selected { border-width: 2px; }
+.tf-choice { min-height: 44px; }
+.tf-choice.active-true::before, .tf-choice.active-false::before { content: "✓ "; }
+.tf-choice.active-true { background: var(--accent); border-color: var(--accent); }
+.nav-item { min-height: 44px; }
+.nav-item.nav-done::after, .nav-item.nav-ok::after { content: " ✓"; font-size: 11px; }
+.nav-item.nav-partial::after { content: " …"; }
+.nav-item.nav-err::after { content: " ✗"; font-size: 11px; }
+.tab-btn { min-height: 38px; }
+.tab-btn.active { background: var(--primary); }
+
+body:not(.in-exam) .toast { bottom: 24px; }
+@media (max-width: 600px) {
+  .topbar-inner { padding: 8px 12px; }
+  .brand h1 { font-size: 14.5px; }
+  .q-img-box img { max-height: 300px; }
+  .tf-btns { width: 100%; }
+  .tf-choice { flex: 1; }
+  .btn { min-height: 42px; }
+  .bottom-dock-inner .btn { flex: 1; }
 }

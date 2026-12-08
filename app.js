@@ -1,6 +1,33 @@
 (function () {
   const EXAM = window.EXAM_DATA;
-  const STORAGE_KEY = EXAM.storageKey;
+  const BASE_KEY = EXAM.storageKey || "sh10_de01";
+  const LAST_KEY = BASE_KEY + "::last";
+  let currentKey = null;
+  let student = null; // { cls, stt }
+
+  function makeKey(cls, stt) { return `${BASE_KEY}::${cls}::${stt}`; }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function studentLabel(st) { return `Lớp ${st.cls} · STT ${pad2(st.stt)}`; }
+
+  function normalizeClass(v) { return String(v || "").replace(/\s+/g, "").toUpperCase(); }
+  function validateClass(v) {
+    const c = normalizeClass(v);
+    if (!c) return { ok: false, msg: "Em chưa nhập lớp" };
+    if (!/^[0-9]{1,2}[A-ZĐ][A-ZĐ0-9]{0,5}$/.test(c)) return { ok: false, msg: "Lớp chưa đúng, ví dụ 10A2" };
+    return { ok: true, value: c };
+  }
+  function validateStt(v) {
+    const t = String(v || "").trim();
+    if (!t) return { ok: false, msg: "Em chưa nhập số thứ tự" };
+    if (!/^[0-9]+$/.test(t) || parseInt(t, 10) < 1) return { ok: false, msg: "Số thứ tự phải là số nguyên dương" };
+    return { ok: true, value: parseInt(t, 10) };
+  }
+  function readSaved(key) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
 
   const state = {
     answers: {},        // { [num]: "A" | {a:true, b:false...} | "125" }
@@ -11,8 +38,10 @@
   };
 
   function safeLoad() {
+    state.answers = {}; state.submitted = false; state.practiceNums = null;
+    state.lastSaved = null; state.filter = "all";
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = currentKey && window.localStorage.getItem(currentKey);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
@@ -27,9 +56,10 @@
   }
 
   function safeSave() {
+    if (!currentKey) return;
     state.lastSaved = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      window.localStorage.setItem(currentKey, JSON.stringify({
         answers: state.answers,
         submitted: state.submitted,
         practiceNums: state.practiceNums,
@@ -40,7 +70,7 @@
   }
 
   function safeClearStorage() {
-    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try { if (currentKey) window.localStorage.removeItem(currentKey); } catch (e) {}
   }
 
   function normalizeShortAnswer(val) {
@@ -156,7 +186,7 @@
   function updateSaveBadge() {
     const badge = document.getElementById("save-badge");
     if (!badge) return;
-    badge.textContent = state.lastSaved ? `Đã lưu lúc ${state.lastSaved}` : "Tự lưu trên trình duyệt";
+    badge.textContent = state.lastSaved ? `Bài làm được lưu trên trình duyệt này · ${state.lastSaved}` : "Bài làm được lưu trên trình duyệt này";
   }
 
   function updateProgress() {
@@ -170,8 +200,8 @@
     const txt = document.getElementById("progress-text");
     const unTxt = document.getElementById("unanswered-text");
     if (fill) fill.style.width = `${pct}%`;
-    if (txt) txt.textContent = `Tiến độ: ${done}/${total} câu đã hoàn thành (${pct}%)`;
-    if (unTxt) unTxt.textContent = unanswered > 0 ? `Còn ${unanswered} câu chưa xong` : "Đã trả lời đủ tất cả câu!";
+    if (txt) txt.textContent = `Tiến độ: ${done}/${total} câu (${pct}%)`;
+    if (unTxt) unTxt.textContent = unanswered > 0 ? `Còn ${unanswered} câu chưa xong` : "Đã trả lời đủ tất cả câu";
 
     const tabUn = document.getElementById("tab-unanswered");
     if (tabUn) tabUn.textContent = `Chưa làm (${unanswered})`;
@@ -204,6 +234,7 @@
     box.innerHTML = `
       <div class="result-top">
         <div>
+          <div class="result-who">${student ? escapeHtml(studentLabel(student)) : ""}</div>
           <div style="font-size:13px;font-weight:700;color:#2563eb;margin-bottom:4px;">${modeLabel}</div>
           <div class="score-box">
             <span class="score-big">${report.totalDisplay}</span>
@@ -227,7 +258,7 @@
           ? `<button type="button" class="btn btn-warn" id="btn-retry-wrong">Luyện lại ${wrongOrPartial.length} câu làm sai</button>`
           : `<span class="save-badge">Xuất sắc! Đạt điểm tối đa tất cả câu hỏi.</span>`
         }
-        <button type="button" class="btn btn-primary" id="btn-retry-all-res">Làm lại toàn đề (40 câu)</button>
+        <button type="button" class="btn btn-primary" id="btn-retry-all-res">Làm lại đề</button>
       </div>
     `;
     const btnRW = document.getElementById("btn-retry-wrong");
@@ -320,7 +351,7 @@
             <label class="mcq-opt ${cls}">
               <input type="radio" name="q_${q.num}" value="${k}" ${cur === k ? "checked" : ""} ${state.submitted ? "disabled" : ""} data-q="${q.num}" data-type="mcq" />
               <span class="mcq-key">${k}.</span>
-              <span>${escapeHtml(q.options[k])}</span>
+              <span class="mcq-text">${escapeHtml(q.options[k])}</span>
             </label>
           `;
         }).join("");
@@ -458,6 +489,8 @@
   }
 
   function openResetModal() {
+    const who = document.getElementById("reset-who");
+    if (who && student) who.textContent = studentLabel(student);
     document.getElementById("reset-modal").classList.add("open");
   }
 
@@ -473,7 +506,7 @@
     renderQuestions();
     updateSaveBadge();
     window.scrollTo({ top: 0, behavior: "smooth" });
-    showToast("Đã xóa toàn bộ lựa chọn cũ. Bắt đầu làm lại!");
+    showToast("Đã xóa bài của em. Bắt đầu làm lại");
   }
 
   function startRetryWrong(wrongNums) {
@@ -573,7 +606,6 @@
       });
     });
 
-    document.getElementById("btn-open-nav").addEventListener("click", openNavModal);
     document.getElementById("btn-nav-bottom").addEventListener("click", openNavModal);
     document.getElementById("btn-close-nav").addEventListener("click", () => closeModal("nav-modal"));
     document.getElementById("nav-grid").addEventListener("click", e => {
@@ -602,18 +634,116 @@
     });
   }
 
-  function init() {
-    const titleEl = document.getElementById("exam-title");
-    const subEl = document.getElementById("exam-subtitle");
-    if (titleEl) titleEl.textContent = EXAM.title;
-    if (subEl) subEl.textContent = EXAM.subtitle;
-    const restored = safeLoad();
-    bindEvents();
+  function showEntry() {
+    document.getElementById("entry-screen").classList.remove("hidden");
+    document.getElementById("exam-shell").classList.add("hidden");
+    document.body.classList.remove("in-exam");
+    updateResumeNote();
+    window.scrollTo(0, 0);
+  }
+
+  function showExam() {
+    document.getElementById("entry-screen").classList.add("hidden");
+    document.getElementById("exam-shell").classList.remove("hidden");
+    document.body.classList.add("in-exam");
+    document.getElementById("student-label").textContent = studentLabel(student);
+    syncFilterTabs();
     renderQuestions();
     updateSaveBadge();
-    if (restored && Object.keys(state.answers).length > 0) {
-      showToast("Đã khôi phục bài làm gần nhất của em!");
+    window.scrollTo(0, 0);
+  }
+
+  function setFieldError(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg || "";
+    const inp = el.previousElementSibling;
+    if (inp) {
+      inp.classList.toggle("has-error", Boolean(msg));
+      inp.setAttribute("aria-invalid", msg ? "true" : "false");
     }
+  }
+
+  function updateResumeNote() {
+    const note = document.getElementById("resume-note");
+    const btn = document.getElementById("btn-start");
+    const c = validateClass(document.getElementById("inp-class").value);
+    const n = validateStt(document.getElementById("inp-stt").value);
+    let saved = null;
+    if (c.ok && n.ok) saved = readSaved(makeKey(c.value, n.value));
+    if (saved && saved.answers && typeof saved.answers === "object") {
+      const cnt = Object.keys(saved.answers).length;
+      note.textContent = saved.submitted
+        ? `${studentLabel({ cls: c.value, stt: n.value })} đã nộp bài. Bấm để xem lại kết quả.`
+        : `${studentLabel({ cls: c.value, stt: n.value })} đang làm dở (${cnt} câu đã chọn).`;
+      note.classList.remove("hidden");
+      btn.textContent = "Tiếp tục bài";
+    } else {
+      note.classList.add("hidden");
+      note.textContent = "";
+      btn.textContent = "Bắt đầu làm bài";
+    }
+  }
+
+  function openStudent(cls, stt) {
+    student = { cls, stt };
+    currentKey = makeKey(cls, stt);
+    try { window.localStorage.setItem(LAST_KEY, JSON.stringify(student)); } catch (e) {}
+    const restored = safeLoad();
+    showExam();
+    if (restored && Object.keys(state.answers).length > 0) showToast("Đã khôi phục bài làm của em");
+  }
+
+  function bindEntry() {
+    const form = document.getElementById("entry-form");
+    const inpC = document.getElementById("inp-class");
+    const inpN = document.getElementById("inp-stt");
+    inpC.addEventListener("input", () => {
+      const pos = inpC.selectionStart;
+      const up = inpC.value.replace(/\s+/g, "").toUpperCase();
+      if (up !== inpC.value) { inpC.value = up; try { inpC.setSelectionRange(pos, pos); } catch (e) {} }
+      setFieldError("err-class", "");
+      updateResumeNote();
+    });
+    inpN.addEventListener("input", () => {
+      const cleaned = inpN.value.replace(/[^0-9]/g, "");
+      if (cleaned !== inpN.value) inpN.value = cleaned;
+      setFieldError("err-stt", "");
+      updateResumeNote();
+    });
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const c = validateClass(inpC.value);
+      const n = validateStt(inpN.value);
+      setFieldError("err-class", c.ok ? "" : c.msg);
+      setFieldError("err-stt", n.ok ? "" : n.msg);
+      if (!c.ok) { inpC.focus(); return; }
+      if (!n.ok) { inpN.focus(); return; }
+      inpC.value = c.value;
+      inpN.value = pad2(n.value);
+      openStudent(c.value, n.value);
+    });
+    document.getElementById("btn-switch-student").addEventListener("click", () => {
+      safeSave();
+      closeModal("nav-modal");
+      const last = student;
+      student = null; currentKey = null;
+      if (last) { inpC.value = last.cls; inpN.value = ""; }
+      setFieldError("err-class", ""); setFieldError("err-stt", "");
+      showEntry();
+      inpN.focus();
+    });
+  }
+
+  function init() {
+    // Hiển thị màn hình vào đề; câu hỏi chỉ được vẽ sau khi xác nhận lớp và STT.
+    bindEvents();
+    bindEntry();
+    const last = readSaved(LAST_KEY);
+    if (last && last.cls) {
+      document.getElementById("inp-class").value = last.cls;
+    }
+    showEntry();
   }
 
   if (typeof document !== "undefined") {

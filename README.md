@@ -3,9 +3,9 @@
 Ứng dụng web tĩnh luyện tập **Đề ôn tập số 01 – Sinh học 10** gồm **40 câu trắc nghiệm (10,00 điểm)**, chạy trực tiếp trên trình duyệt điện thoại và máy tính, triển khai miễn phí qua **GitHub Pages**.
 
 ## Cấu trúc dự án
-- `index.html`: Giao diện chính (dùng đường dẫn tương đối `./`).
+- `index.html`: Màn hình vào đề (nhập lớp, số thứ tự) và màn hình làm bài (đường dẫn tương đối `./`).
 - `styles.css`: Định dạng responsive cho điện thoại và máy tính.
-- `app.js`: Logic làm bài, tự lưu `localStorage`, phóng to hình, chấm điểm chính xác và luyện lại câu sai.
+- `app.js`: Logic làm bài, lưu `localStorage` riêng theo cặp lớp + số thứ tự, phóng to hình, chấm điểm chính xác và luyện lại câu sai.
 - `data/questions.js`: Dữ liệu 40 câu hỏi, đáp án và lời giải đã kiểm định.
 - `images/`: 12 tệp ảnh minh họa gốc (`img_c16.png` ... `img_c40.png`).
 - `.nojekyll`: Bật phục vụ tệp tĩnh nguyên bản trên GitHub Pages.

@@ -4,19 +4,47 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ôn tập Sinh học 10 – Đề số 01 (Cuối kì I)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
 
+  <!-- Màn hình vào đề -->
+  <section id="entry-screen" class="entry-screen">
+    <form id="entry-form" class="entry-card" novalidate>
+      <h1>Ôn tập Sinh học 10 – Đề số 01</h1>
+      <p class="entry-sub">Cuối kì I · 40 câu · 10 điểm</p>
+
+      <div class="field">
+        <label for="inp-class">Lớp</label>
+        <input type="text" id="inp-class" name="class" placeholder="Ví dụ: 10A2" autocomplete="off" autocapitalize="characters" maxlength="12" aria-describedby="err-class" />
+        <p class="field-error" id="err-class" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label for="inp-stt">Số thứ tự trong lớp</label>
+        <input type="text" id="inp-stt" name="stt" placeholder="Ví dụ: 3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3" aria-describedby="err-stt" />
+        <p class="field-error" id="err-stt" role="alert"></p>
+      </div>
+
+      <p class="resume-note hidden" id="resume-note"></p>
+      <button type="submit" class="btn btn-primary btn-block" id="btn-start">Bắt đầu làm bài</button>
+      <p class="entry-note">Bài làm được lưu trên trình duyệt này</p>
+    </form>
+  </section>
+
+  <!-- Màn hình làm bài -->
+  <div id="exam-shell" class="hidden">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <h1 id="exam-title">ĐỀ ÔN TẬP SỐ 01 – SINH HỌC 10 – CUỐI KÌ I</h1>
-        <p id="exam-subtitle">Năm học 2026–2027 • 40 câu trắc nghiệm • Thang điểm 10,00</p>
+        <h1 id="exam-title">Ôn tập Sinh học 10 – Đề số 01</h1>
+        <p id="student-label">Lớp – · STT –</p>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-open-nav">Bảng câu hỏi</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-top">Làm lại</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-switch-student">Đổi học sinh</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-top">Làm lại đề</button>
       </div>
     </div>
     <div class="progress-wrap">
@@ -40,7 +68,7 @@
         <button type="button" class="tab-btn" data-filter="unanswered" id="tab-unanswered">Chưa làm (40)</button>
         <button type="button" class="tab-btn hidden" data-filter="wrong" id="tab-wrong">Câu làm sai</button>
       </div>
-      <span class="save-badge" id="save-badge">Tự lưu trên trình duyệt</span>
+      <span class="save-badge" id="save-badge">Bài làm được lưu trên trình duyệt này</span>
     </div>
 
     <div id="exam-root"></div>
@@ -48,16 +76,17 @@
 
   <div class="bottom-dock">
     <div class="bottom-dock-inner">
-      <button type="button" class="btn btn-outline" id="btn-nav-bottom">Danh sách 40 câu</button>
-      <button type="button" class="btn btn-success" id="btn-submit">Nộp bài &amp; Chấm điểm</button>
+      <button type="button" class="btn btn-outline" id="btn-nav-bottom">Bảng câu hỏi</button>
+      <button type="button" class="btn btn-primary" id="btn-submit">Nộp bài</button>
     </div>
+  </div>
   </div>
 
   <!-- Modal Điều hướng 40 câu -->
   <div class="modal-backdrop" id="nav-modal">
     <div class="modal-card">
       <h3>Điều hướng nhanh 40 câu hỏi</h3>
-      <p style="margin:0 0 8px;font-size:13px;color:#64748b;">Nhấn vào số câu để chuyển nhanh. Màu xanh: đã làm; màu vàng: làm dở ý Đúng–Sai; màu trắng: chưa làm.</p>
+      <p style="margin:0 0 8px;font-size:13px;color:#64748b;">Nhấn vào số câu để chuyển nhanh. Ký hiệu ✓ và màu xanh: đã làm; ký hiệu … và màu vàng: làm dở ý Đúng–Sai; ô trắng: chưa làm.</p>
       <div class="nav-grid" id="nav-grid"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="btn-close-nav">Đóng</button>
@@ -72,7 +101,7 @@
       <p id="submit-msg" style="margin:0;font-size:14.5px;color:#334155;"></p>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="btn-cancel-submit">Tiếp tục làm bài</button>
-        <button type="button" class="btn btn-success" id="btn-confirm-submit">Xác nhận nộp bài</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-submit">Xác nhận nộp bài</button>
       </div>
     </div>
   </div>
@@ -80,8 +109,8 @@
   <!-- Modal Xác nhận làm lại -->
   <div class="modal-backdrop" id="reset-modal">
     <div class="modal-card">
-      <h3>Làm lại toàn bộ đề?</h3>
-      <p style="margin:0;font-size:14.5px;color:#334155;">Thao tác này sẽ xóa toàn bộ lựa chọn và đáp án đã lưu trên trình duyệt để làm mới từ Câu 1 đến Câu 40.</p>
+      <h3>Làm lại đề của em?</h3>
+      <p style="margin:0;font-size:14.5px;color:#334155;">Thao tác này chỉ xóa bài đã lưu của <strong id="reset-who"></strong> trên trình duyệt này. Bài của học sinh khác không bị ảnh hưởng.</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="btn-cancel-reset">Hủy</button>
         <button type="button" class="btn btn-danger" id="btn-confirm-reset">Xóa bài cũ &amp; Làm lại</button>
